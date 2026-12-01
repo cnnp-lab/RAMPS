@@ -96,6 +96,7 @@ if Threads is not None:
 # ========================================
 ### Imports ---
 
+import subprocess
 import pandas as pd
 import ants
 import time
@@ -112,6 +113,15 @@ Third_party_folder = os.path.join(Location_of_script, "third_party")
 mri_synthstrip = os.path.join(Third_party_folder, "synthstrip", "mri_synthstrip")
 mri_synthstrip_model = os.path.join(Third_party_folder, "synthstrip", "synthstrip.1.pt")
 mri_synthseg = os.path.join(Third_party_folder, "SynthSeg", "scripts", "commands", "SynthSeg_predict.py")
+
+def run_tool(name, command):
+    # Run a bundled tool with the same Python that runs RAMPS (so the environment does not
+    # need to be activated) and stop straight away if it fails
+    sys.stdout.flush()
+    result = subprocess.run([sys.executable] + command)
+    if result.returncode != 0:
+        print("Error: " + name + " failed (exit code " + str(result.returncode) + ")")
+        sys.exit(1)
 
 
 # ========================================
@@ -289,9 +299,9 @@ if not os.path.exists(mri_synthstrip_folder):
     os.makedirs(PostOP_mri_synthstrip_folder)
 
 
-os.system('python3 ' +mri_synthstrip+ ' -i ' + PreOP_N4Bias_folder+'/Orig_N4bias.nii.gz -o ' + PreOP_mri_synthstrip_folder+'/Orig_N4bias_synthstrip_B1.nii.gz -b 1 --model ' + mri_synthstrip_model)
+run_tool("SynthStrip (pre-op)", [mri_synthstrip, '-i', PreOP_N4Bias_folder+'/Orig_N4bias.nii.gz', '-o', PreOP_mri_synthstrip_folder+'/Orig_N4bias_synthstrip_B1.nii.gz', '-b', '1', '--model', mri_synthstrip_model])
 
-os.system('python3 ' +mri_synthstrip+ ' -i ' + PostOP_N4Bias_folder+'/Orig_N4bias.nii.gz -o ' + PostOP_mri_synthstrip_folder+'/Orig_N4bias_synthstrip_B1.nii.gz -b 1 --model ' + mri_synthstrip_model)
+run_tool("SynthStrip (post-op)", [mri_synthstrip, '-i', PostOP_N4Bias_folder+'/Orig_N4bias.nii.gz', '-o', PostOP_mri_synthstrip_folder+'/Orig_N4bias_synthstrip_B1.nii.gz', '-b', '1', '--model', mri_synthstrip_model])
 
 end = time.time()
 
@@ -315,9 +325,9 @@ if not os.path.exists(mri_synthseg_folder):
     os.makedirs(PostOP_mri_synthseg_folder)
 
 
-os.system('python ' +mri_synthseg+ ' --i ' + PreOP_mri_synthstrip_folder+'/Orig_N4bias_synthstrip_B1.nii.gz  --o ' + PreOP_mri_synthseg_folder+'/PreOP_Sseg.nii.gz --parc --threads ' + str(SynthSeg_threads))
+run_tool("SynthSeg (pre-op)", [mri_synthseg, '--i', PreOP_mri_synthstrip_folder+'/Orig_N4bias_synthstrip_B1.nii.gz', '--o', PreOP_mri_synthseg_folder+'/PreOP_Sseg.nii.gz', '--parc', '--threads', str(SynthSeg_threads)])
 
-os.system('python ' +mri_synthseg+ ' --i ' + PostOP_mri_synthstrip_folder+'/Orig_N4bias_synthstrip_B1.nii.gz --o ' + PostOP_mri_synthseg_folder+'/PostOP_Sseg.nii.gz --parc --threads ' + str(SynthSeg_threads))
+run_tool("SynthSeg (post-op)", [mri_synthseg, '--i', PostOP_mri_synthstrip_folder+'/Orig_N4bias_synthstrip_B1.nii.gz', '--o', PostOP_mri_synthseg_folder+'/PostOP_Sseg.nii.gz', '--parc', '--threads', str(SynthSeg_threads)])
 
 end = time.time()
 
