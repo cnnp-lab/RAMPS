@@ -33,7 +33,7 @@ $ source $FREESURFER_HOME/SetUpFreeSurfer.sh
 Once all the python packages are installed and Freesurfer and SynthSeg is installed then you can test RAMP with the following 
 
 ```
-python /Path_to/RAMP.py </Path_to/Pre-OP-Scan.nii.gz> </Path_to/Post-OP-Scan.nii.gz> </Path_to_Output_Folder_file_path/> <Output_Prefix> <Hemisphere> <Lobe>
+python /Path_to/RAMP.py </Path_to/Pre-OP-Scan.nii.gz> </Path_to/Post-OP-Scan.nii.gz> </Path_to_Output_Folder_file_path/> <Output_Prefix> <Hemisphere> <Lobe> [Threads]
 ```
 
 where:
@@ -43,6 +43,7 @@ where:
 - <Output_Prefix> an ID to use in the naming of the scripts
 - <Hemisphere> L or R. Is the hemisphere in which the resection took place either L or R
 - <Lobe> any combination of T F O P . this is to select the lobe of resection. Example T will just be the temporal lobe while TF will look at the frontal and temporal lobe. Note for ease of use Temporal inludes the Temporal, subcortical and Insula region.
+- [Threads] (optional) a whole number capping the CPU threads used by SynthStrip, SynthSeg and ANTs. Useful when running several subjects at the same time. If left out, SynthSeg uses all available cores and SynthStrip / ANTs use their own defaults.
 
 
 ## Example of how it works 

@@ -39,6 +39,10 @@ FREESURFER_HOME=os.environ['FREESURFER_HOME']
 mri_synthstrip = FREESURFER_HOME+"/python/scripts/mri_synthstrip"
 mri_synthseg = str(Location_of_script)+"/Place_SynthSeg_here/SynthSeg/scripts/commands/SynthSeg_predict.py"
 
+# Number of CPU threads SynthSeg may use. SynthSeg defaults to a single thread,
+# so pass all available cores (output is identical, it just runs faster)
+SynthSeg_threads = os.cpu_count() or 1
+
 # ========================================
 ### Inputs ---
 
@@ -92,9 +96,9 @@ print("================================================== ")
 print("")
 print("> RAMPS input check ")
 
-if len(sys.argv) != 7:
+if len(sys.argv) not in (7, 8):
     print("Error - not all inputs where detected")
-    print("Usage: RAMPS.py < PreOP_image.nii.gz > < PostOP_image.nii.gz > < Output folder path > < Output prefix/ID > < Hemisphere [L/R] > < Lobes of resection [T/F/O/P] > ")
+    print("Usage: RAMPS.py < PreOP_image.nii.gz > < PostOP_image.nii.gz > < Output folder path > < Output prefix/ID > < Hemisphere [L/R] > < Lobes of resection [T/F/O/P] > [ Threads (optional) ] ")
     sys.exit(1)
 
 
@@ -165,6 +169,27 @@ Valid_lobes=['T','F','O','P']
 
 Lobe = [element for element in Lobe if element in Valid_lobes]
 
+### Check the (optional) number of threads ---
+# If given, this caps the CPU threads used by SynthStrip, SynthSeg and ANTs,
+# which is useful when running several subjects at the same time.
+# If not given, SynthSeg uses all cores and SynthStrip / ANTs use their own defaults.
+Threads = None
+
+if len(sys.argv) == 8:
+    try:
+        Threads = int(sys.argv[7])
+    except ValueError:
+        Threads = 0
+
+    if Threads < 1:
+        print("Error - Threads must be a whole number of 1 or more")
+        sys.exit(1)
+
+    SynthSeg_threads = Threads
+    # Read by ITK when ANTs first runs, and inherited by the SynthStrip subprocess (torch)
+    os.environ['ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS'] = str(Threads)
+    os.environ['OMP_NUM_THREADS'] = str(Threads)
+
 # Check if the additional files are set up
 # Location of fake ORIG file
 blank_orig=str(Location_of_script)+"/fakesurfer_orig.nii.gz"
@@ -199,6 +224,11 @@ print("-------------------")
 print(">  The Hemisphere of resection --> " + Hemisphere)
 
 print(">  The lobes of resection  --> " + str(Lobe))
+
+if Threads is None:
+    print(">  Threads --> SynthSeg " + str(SynthSeg_threads) + ", SynthStrip / ANTs default")
+else:
+    print(">  Threads --> " + str(Threads))
 
 
 
@@ -341,9 +371,9 @@ if not os.path.exists(mri_synthseg_folder):
     os.makedirs(PostOP_mri_synthseg_folder)
 
 
-os.system('python ' +mri_synthseg+ ' --i ' + PreOP_mri_synthstrip_folder+'/Orig_N4bias_synthstrip_B1.nii.gz  --o ' + PreOP_mri_synthseg_folder+'/PreOP_Sseg.nii.gz --parc')
+os.system('python ' +mri_synthseg+ ' --i ' + PreOP_mri_synthstrip_folder+'/Orig_N4bias_synthstrip_B1.nii.gz  --o ' + PreOP_mri_synthseg_folder+'/PreOP_Sseg.nii.gz --parc --threads ' + str(SynthSeg_threads))
 
-os.system('python ' +mri_synthseg+ ' --i ' + PostOP_mri_synthstrip_folder+'/Orig_N4bias_synthstrip_B1.nii.gz --o ' + PostOP_mri_synthseg_folder+'/PostOP_Sseg.nii.gz --parc')
+os.system('python ' +mri_synthseg+ ' --i ' + PostOP_mri_synthstrip_folder+'/Orig_N4bias_synthstrip_B1.nii.gz --o ' + PostOP_mri_synthseg_folder+'/PostOP_Sseg.nii.gz --parc --threads ' + str(SynthSeg_threads))
 
 end = time.time()
 
