@@ -22,7 +22,6 @@ conda activate RAMPenv
 pip install -r requirements.txt
 ```
 
-That's it. SynthStrip and SynthSeg (including their model weights) are bundled in the `third_party` folder, so FreeSurfer does not need to be installed and no models need to be downloaded. See [third_party/README.md](third_party/README.md) for where each file comes from, its licence and what to cite.
 
 ## Run the command
 Once the environment is activated you can run RAMPS with the following 
