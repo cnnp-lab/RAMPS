@@ -32,12 +32,11 @@ import sys
 # Get the location of this script is, to keep all this code in the same place
 Location_of_script = os.path.dirname(os.path.abspath(__file__))
 
-#Get freesurfer_home
-FREESURFER_HOME=os.environ['FREESURFER_HOME']
-
-#Get the python scripts for synthstrip and synthseg
-mri_synthstrip = FREESURFER_HOME+"/python/scripts/mri_synthstrip"
-mri_synthseg = str(Location_of_script)+"/Place_SynthSeg_here/SynthSeg/scripts/commands/SynthSeg_predict.py"
+#Get the bundled synthstrip and synthseg (see third_party/README.md) - FreeSurfer is not needed
+Third_party_folder = os.path.join(Location_of_script, "third_party")
+mri_synthstrip = os.path.join(Third_party_folder, "synthstrip", "mri_synthstrip")
+mri_synthstrip_model = os.path.join(Third_party_folder, "synthstrip", "synthstrip.1.pt")
+mri_synthseg = os.path.join(Third_party_folder, "SynthSeg", "scripts", "commands", "SynthSeg_predict.py")
 
 # Number of CPU threads SynthSeg may use. SynthSeg defaults to a single thread,
 # so pass all available cores (output is identical, it just runs faster)
@@ -202,17 +201,23 @@ else:
     sys.exit(1)
 
 
-if os.path.isfile(FREESURFER_HOME+"/python/scripts/mri_synthstrip"):
-    print("> mri_synthstrip found")
-else:
-    print("Error: Cannont find mri_synthstrip at :" + FREESURFER_HOME+"/python/scripts/mri_synthstrip")
-    sys.exit(1)
+# Check the bundled third-party tools and models are present
+Required_third_party_files = [
+    mri_synthstrip,
+    mri_synthstrip_model,
+    mri_synthseg,
+    os.path.join(Third_party_folder, "SynthSeg", "models", "synthseg_2.0.h5"),
+    os.path.join(Third_party_folder, "SynthSeg", "models", "synthseg_parc_2.0.h5"),
+]
 
-if os.path.isfile(str(Location_of_script)+"/Place_SynthSeg_here/SynthSeg/scripts/commands/SynthSeg_predict.py"):
-    print("> SynthSeg found")
-else:
-    print("Error: Cannont find SynthSeg at:" + str(Location_of_script)+"/Place_SynthSeg_here/SynthSeg/scripts/commands/SynthSeg_predict.py")
-    sys.exit(1)
+for Required_file in Required_third_party_files:
+    if not os.path.isfile(Required_file):
+        print("Error: Cannot find bundled file : " + Required_file)
+        print("       Make sure the full repository was downloaded (see third_party/README.md)")
+        sys.exit(1)
+
+print("> mri_synthstrip found")
+print("> SynthSeg found")
 
 
 print(">  All the inputs look good")
@@ -345,9 +350,9 @@ if not os.path.exists(mri_synthstrip_folder):
     os.makedirs(PostOP_mri_synthstrip_folder)
 
 
-os.system('python3 ' +mri_synthstrip+ ' -i ' + PreOP_N4Bias_folder+'/Orig_N4bias.nii.gz -o ' + PreOP_mri_synthstrip_folder+'/Orig_N4bias_synthstrip_B1.nii.gz -b 1')
+os.system('python3 ' +mri_synthstrip+ ' -i ' + PreOP_N4Bias_folder+'/Orig_N4bias.nii.gz -o ' + PreOP_mri_synthstrip_folder+'/Orig_N4bias_synthstrip_B1.nii.gz -b 1 --model ' + mri_synthstrip_model)
 
-os.system('python3 ' +mri_synthstrip+ ' -i ' + PostOP_N4Bias_folder+'/Orig_N4bias.nii.gz -o ' + PostOP_mri_synthstrip_folder+'/Orig_N4bias_synthstrip_B1.nii.gz -b 1')
+os.system('python3 ' +mri_synthstrip+ ' -i ' + PostOP_N4Bias_folder+'/Orig_N4bias.nii.gz -o ' + PostOP_mri_synthstrip_folder+'/Orig_N4bias_synthstrip_B1.nii.gz -b 1 --model ' + mri_synthstrip_model)
 
 end = time.time()
 

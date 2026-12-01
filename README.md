@@ -1,5 +1,5 @@
 # RAMPS - Resections And Masks in Preoperative Space
-An automated pipeline that generates 3D masks of pre-operative tissue resected, leveraging existing software including FreeSurfer, SynthStrip, Sythnseg and ANTS to aid in this task.
+An automated pipeline that generates 3D masks of pre-operative tissue resected, leveraging existing software including SynthStrip, Sythnseg and ANTS to aid in this task.
 
 For a breif overview: 
 - RAMPS works by finding the cluster of difference between the pre and post operative t1w images.
@@ -22,15 +22,10 @@ conda activate RAMPenv
 pip install -r requirements.txt
 ```
 
-3. Clone the https://github.com/BBillot/SynthSeg repository and place it inside "Place_SynthSeg_here". No additional python modules has to be installed. Make sure to follow SynthSeg step 3 and place the additional models in the SynthSeg models folder. (Extra information about this can be found on the SynthSeg page [Found here](https://github.com/BBillot/SynthSeg), due to an ongoing issue with the orignal storage of the models changing, please find the required models [here](https://github.com/BBillot/SynthSeg/issues/114) 
-4. Ensure that freesurfer is installed (https://surfer.nmr.mgh.harvard.edu/) here is the link to the freesurfer set up [MAC tutorial](https://surfer.nmr.mgh.harvard.edu/fswiki//FS7_mac) and [Linux tutorial ](https://surfer.nmr.mgh.harvard.edu/fswiki//FS7_linux). Also check that the system enviroment 'FREESURFER_HOME' is set up and works correctly. To make this easier Its reccomened that you add somthing like the following to your shell startup (see freesurfer documentation for more information)
-```
-export FREESURFER_HOME=$HOME/freesurfer
-$ source $FREESURFER_HOME/SetUpFreeSurfer.sh
-```
+That's it. SynthStrip and SynthSeg (including their model weights) are bundled in the `third_party` folder, so FreeSurfer does not need to be installed and no models need to be downloaded. See [third_party/README.md](third_party/README.md) for where each file comes from, its licence and what to cite.
 
 ## Run the command
-Once all the python packages are installed and Freesurfer and SynthSeg is installed then you can test RAMP with the following 
+Once the environment is activated you can run RAMPS with the following 
 
 ```
 python /Path_to/RAMP.py </Path_to/Pre-OP-Scan.nii.gz> </Path_to/Post-OP-Scan.nii.gz> </Path_to_Output_Folder_file_path/> <Output_Prefix> <Hemisphere> <Lobe> [Threads]
