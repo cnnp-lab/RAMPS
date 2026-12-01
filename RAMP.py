@@ -17,17 +17,92 @@
 
 
 # ========================================
+### Inputs ---
+# Parsed before the heavy imports below, so -h and input mistakes are reported straight away
+
+import argparse
+import os
+import sys
+
+def existing_nifti(path):
+    if not os.path.isfile(path):
+        raise argparse.ArgumentTypeError("file not found: " + path)
+    if not path.endswith(".nii.gz"):
+        raise argparse.ArgumentTypeError("expected a .nii.gz file: " + path)
+    return path
+
+def existing_folder(path):
+    if not os.path.isdir(path):
+        raise argparse.ArgumentTypeError("folder not found: " + path)
+    return path
+
+def lobes(value):
+    letters = value.upper()
+    if not letters or set(letters) - set("TFOP"):
+        raise argparse.ArgumentTypeError("must be a combination of T, F, O and P (got " + value + ")")
+    return list(dict.fromkeys(letters))  # keep the order given, drop duplicates
+
+def positive_int(value):
+    try:
+        number = int(value)
+    except ValueError:
+        number = 0
+    if number < 1:
+        raise argparse.ArgumentTypeError("must be a whole number of 1 or more (got " + value + ")")
+    return number
+
+parser = argparse.ArgumentParser(
+    description="RAMPS - Resection Automated Mask in Pre-operative Space. "
+                "Generates a mask of the resected tissue in pre-operative space from pre- and post-operative T1w images.",
+    epilog="Example: python RAMP.py --pre pre.nii.gz --post post.nii.gz --output out_dir --hemisphere R --lobes F",
+    add_help=False,
+)
+required = parser.add_argument_group("required arguments")
+required.add_argument("--pre", required=True, type=existing_nifti, metavar="FILE",
+                      help="pre-operative T1w image (.nii.gz); the mask is drawn in this space")
+required.add_argument("--post", required=True, type=existing_nifti, metavar="FILE",
+                      help="post-operative T1w image (.nii.gz)")
+required.add_argument("--output", required=True, type=existing_folder, metavar="DIR",
+                      help="existing folder to write the outputs to")
+required.add_argument("--hemisphere", required=True, type=str.upper, choices=["L", "R"],
+                      help="hemisphere of resection (case-insensitive)")
+required.add_argument("--lobes", required=True, type=lobes, metavar="LOBES",
+                      help="lobe(s) of resection, any combination of T F O P, e.g. T or TF "
+                           "(T also includes the subcortical and insula regions)")
+optional = parser.add_argument_group("optional arguments")
+optional.add_argument("-h", "--help", action="help", help="show this help message and exit")
+optional.add_argument("--threads", type=positive_int, metavar="N",
+                    help="cap the CPU threads used by SynthStrip, SynthSeg and ANTs, e.g. when running several "
+                         "subjects at once (default: SynthSeg uses all cores, SynthStrip / ANTs use their own defaults)")
+args = parser.parse_args()
+
+PreOP_Data_image = args.pre
+PostOP_Data_image = args.post
+Output_Folder = args.output
+Hemisphere = args.hemisphere
+Lobe = args.lobes
+Threads = args.threads
+
+# Number of CPU threads SynthSeg may use. SynthSeg defaults to a single thread,
+# so unless capped, pass all available cores (output is identical, it just runs faster)
+SynthSeg_threads = Threads or os.cpu_count() or 1
+
+if Threads is not None:
+    # Read by ITK when ANTs first runs, and inherited by the SynthStrip subprocess (torch)
+    os.environ['ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS'] = str(Threads)
+    os.environ['OMP_NUM_THREADS'] = str(Threads)
+
+
+# ========================================
 ### Imports ---
 
 import pandas as pd
 import ants
 import time
-import os.path
 import nibabel as nib
 import numpy as np
 import numpy.ma as ma
 from scipy import ndimage as nd
-import sys
 
 # Get the location of this script is, to keep all this code in the same place
 Location_of_script = os.path.dirname(os.path.abspath(__file__))
@@ -37,48 +112,6 @@ Third_party_folder = os.path.join(Location_of_script, "third_party")
 mri_synthstrip = os.path.join(Third_party_folder, "synthstrip", "mri_synthstrip")
 mri_synthstrip_model = os.path.join(Third_party_folder, "synthstrip", "synthstrip.1.pt")
 mri_synthseg = os.path.join(Third_party_folder, "SynthSeg", "scripts", "commands", "SynthSeg_predict.py")
-
-# Number of CPU threads SynthSeg may use. SynthSeg defaults to a single thread,
-# so pass all available cores (output is identical, it just runs faster)
-SynthSeg_threads = os.cpu_count() or 1
-
-# ========================================
-### Inputs ---
-
-## Pre_op_data - a nii.gz image of the pre-operative image
-#PreOP_Data_image=sys.argv[1]
-
-## Post_op_data - a nii.gz image of the post-operative image
-#PostOP_Data_image=sys.argv[2]
-
-## The location where this data will be generated
-#Output_Folder=sys.argv[3]
-
-##What are we going to name the files (usally patient ID)
-#Output_Prefix=sys.argv[4]
-
-# Hemisphere L or R
-#Hemisphere=sys.argv[5]
-
-# Lobe
-# Must be the Frist letter of the lobe in brackets
-# Lobe_intro=T
-# Lobe_intro=TFOP
-# T - Temporal (and subcortical)
-# F - Frontal
-# O - Occipital
-# P - Parietal
-#Lobe_intro=sys.argv[6]
-
-# Location of fake ORIG file
-#blank_orig=str(Location_of_script)+"/fakesurfer_orig.nii.gz"
-#blank_orig = ants.image_read(blank_orig)
-
-## Break the Lobestring into an array
-
-#Lobe=list(Lobe_intro)
-#print("-- done the lobes ---")
-#print(Lobe)
 
 
 # ========================================
@@ -94,100 +127,6 @@ print("            By Callum Simpson")
 print("================================================== ")
 print("")
 print("> RAMPS input check ")
-
-if len(sys.argv) not in (7, 8):
-    print("Error - not all inputs where detected")
-    print("Usage: RAMPS.py < PreOP_image.nii.gz > < PostOP_image.nii.gz > < Output folder path > < Output prefix/ID > < Hemisphere [L/R] > < Lobes of resection [T/F/O/P] > [ Threads (optional) ] ")
-    sys.exit(1)
-
-
-### Check the PRE-op ---
-## Pre_op_data - a nii.gz image of the pre-operative image
-PreOP_Data_image = sys.argv[1]
-
-if not os.path.isfile(PreOP_Data_image):
-    print("Error - This file is not detected : " + PreOP_Data_image)
-    sys.exit(1)
-
-
-if not PreOP_Data_image.endswith("nii.gz"):
-    print("Error - Epected pre-op image to end with nii.gz")
-    sys.exit(1)
-
-### Check the POST-op ---
-## Post_op_data - a nii.gz image of the pre-operative image
-PostOP_Data_image = sys.argv[2]
-
-if not os.path.isfile(PostOP_Data_image):
-    print("Error - This file is not detected : " + PostOP_Data_image)
-    sys.exit(1)
-
-
-if not PostOP_Data_image.endswith("nii.gz"):
-    print("Error - Epected post-op image to end with nii.gz")
-    sys.exit(1)
-
-### Check the Output ---
-## The location where this data will be stored
-Output_Folder=sys.argv[3]
-
-if not os.path.isdir(Output_Folder):
-    print("Error - The output folder cannot be detected")
-    sys.exit(1)
-
-### Check the Output_Prefix ---
-# As this is user defined we will allow them to choose an appropiate ID
-Output_Prefix=sys.argv[4]
-
-
-### Check the Inputed Hemisphere ---
-# this has to be either L or R
-Hemisphere=sys.argv[5]
-Hemisphere=str(Hemisphere)
-Hemisphere=Hemisphere.upper()
-
-if Hemisphere not in ["L","R"]:
-    print("Error - Hemisphere not properly defined, must be L or R")
-    sys.exit(1)
-
-### Check the lobe ---
-# Lobe
-# Must be the Frist letter of the lobe in brackets
-# Lobe_intro=T
-# Lobe_intro=TFOP
-# T - Temporal (and subcortical)
-# F - Frontal
-# O - Occipital
-# P - Parietal
-Lobe_intro=sys.argv[6]
-Lobe_intro =str(Lobe_intro)
-Lobe_intro = Lobe_intro.upper()
-Lobe=list(Lobe_intro)
-
-Valid_lobes=['T','F','O','P']
-
-Lobe = [element for element in Lobe if element in Valid_lobes]
-
-### Check the (optional) number of threads ---
-# If given, this caps the CPU threads used by SynthStrip, SynthSeg and ANTs,
-# which is useful when running several subjects at the same time.
-# If not given, SynthSeg uses all cores and SynthStrip / ANTs use their own defaults.
-Threads = None
-
-if len(sys.argv) == 8:
-    try:
-        Threads = int(sys.argv[7])
-    except ValueError:
-        Threads = 0
-
-    if Threads < 1:
-        print("Error - Threads must be a whole number of 1 or more")
-        sys.exit(1)
-
-    SynthSeg_threads = Threads
-    # Read by ITK when ANTs first runs, and inherited by the SynthStrip subprocess (torch)
-    os.environ['ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS'] = str(Threads)
-    os.environ['OMP_NUM_THREADS'] = str(Threads)
 
 # Check if the additional files are set up
 # Location of fake ORIG file

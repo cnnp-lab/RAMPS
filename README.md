@@ -28,24 +28,25 @@ That's it. SynthStrip and SynthSeg (including their model weights) are bundled i
 Once the environment is activated you can run RAMPS with the following 
 
 ```
-python /Path_to/RAMP.py </Path_to/Pre-OP-Scan.nii.gz> </Path_to/Post-OP-Scan.nii.gz> </Path_to_Output_Folder_file_path/> <Output_Prefix> <Hemisphere> <Lobe> [Threads]
+python /Path_to/RAMP.py --pre </Path_to/Pre-OP-Scan.nii.gz> --post </Path_to/Post-OP-Scan.nii.gz> --output </Path_to_Output_Folder_file_path/> --hemisphere <Hemisphere> --lobes <Lobe> [--threads <Threads>]
 ```
 
 where:
-- <Pre-OP-Scan.nii.gz> is the absolute path to the pre operation nii.gz file (which is the space that the mask will be drawn in)
-- <Post-OP-Scan.nii.gz> is the absolute path to the post operation nii.gz file 
-- <Output_Folder_file_path> This is the folder path to the place where you want to store the outputs of this script
-- <Output_Prefix> an ID to use in the naming of the outputs
-- <Hemisphere> L or R. Is the hemisphere in which the resection took place either L or R
-- <Lobe> any combination of T F O P . this is to select the lobe of resection. Example T will just be the temporal lobe while TF will look at the frontal and temporal lobe. Note for ease of use Temporal includes the Temporal, subcortical and Insula region.
-- [Threads] (optional) a whole number capping the CPU threads used by SynthStrip, SynthSeg and ANTs. Useful when running several subjects at the same time. If left out, SynthSeg uses all available cores and SynthStrip / ANTs use their own defaults.
+- `--pre` <Pre-OP-Scan.nii.gz> is the absolute path to the pre operation nii.gz file (which is the space that the mask will be drawn in)
+- `--post` <Post-OP-Scan.nii.gz> is the absolute path to the post operation nii.gz file 
+- `--output` <Output_Folder_file_path> This is the folder path to the place where you want to store the outputs of this script
+- `--hemisphere` <Hemisphere> L or R. Is the hemisphere in which the resection took place either L or R
+- `--lobes` <Lobe> any combination of T F O P . this is to select the lobe of resection. Example T will just be the temporal lobe while TF will look at the frontal and temporal lobe. Note for ease of use Temporal includes the Temporal, subcortical and Insula region.
+- `--threads` <Threads> (optional) a whole number capping the CPU threads used by SynthStrip, SynthSeg and ANTs. Useful when running several subjects at the same time. If left out, SynthSeg uses all available cores and SynthStrip / ANTs use their own defaults.
+
+Run `python RAMP.py -h` to see all options.
 
 
 ## Example of how it works 
 Let's say we have a patient X in whom a resection took place in the Right Frontal lobe, the command to run this will be.
 
 ```
-python /Path_to/RAMP.py patient_X-PRE-OP-Scan.nii.gz patient_X-POST-OP-Scan.nii.gz patient_X-Output_Folder_file_path patient_X R F
+python /Path_to/RAMP.py --pre patient_X-PRE-OP-Scan.nii.gz --post patient_X-POST-OP-Scan.nii.gz --output patient_X-Output_Folder_file_path --hemisphere R --lobes F
 ```
 
 ## How this code works
