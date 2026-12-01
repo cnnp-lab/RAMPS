@@ -14,10 +14,10 @@ Simpson C, Hall G, Duncan JS, Wang Y, Taylor PN. Automated generation of epileps
 
 ## How to set up the code
 1. Clone this repository. 
-2. Create a virtual python 3.8.20 environment (e.g via conda https://docs.conda.io/projects/conda/en/latest/user-guide/tasks/manage-environments.html) and install the requirements.txt. Example of code to do this is via the following.
+2. Create a virtual python 3.11 environment (e.g via conda https://docs.conda.io/projects/conda/en/latest/user-guide/tasks/manage-environments.html) and install the requirements.txt. Example of code to do this is via the following.
 
 ```
-conda create -n RAMPenv python=3.8.20
+conda create -n RAMPenv python=3.11
 conda activate RAMPenv
 pip install -r requirements.txt
 ```
