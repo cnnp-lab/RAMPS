@@ -17,6 +17,19 @@ conda activate RAMPenv
 pip install -r requirements.txt
 ```
 
+### Docker
+Alternatively, pull the prebuilt image (or build it yourself with `docker build -t ramps .`):
+
+```bash
+docker pull ghcr.io/cnnp-lab/ramps:latest
+```
+
+Mount the folder holding your scans and an existing output folder into the container, then pass the same arguments as below using the paths inside the container:
+
+```bash
+docker run --rm --user "$(id -u):$(id -g)" -v /Path_to/patient_X:/data ghcr.io/cnnp-lab/ramps:latest --pre /data/PRE-OP-Scan.nii.gz --post /data/POST-OP-Scan.nii.gz --output /data/output --hemisphere R --lobes F
+```
+
 ## Usage
 Once the environment is activated you can run RAMPS with the following 
 
@@ -49,7 +62,7 @@ Using a T1w pre- and post-operative image, as well as hemisphere and lobe of res
 
 The overview of the RAMPS pipeline
 
-![RAMPSworks](FIG/HowRAMPSworks.png)
+![RAMPSworks](figures/HowRAMPSworks.png)
 
 ### A – Preparation
 - Step 1 - Resolution normalisation : First apply the ANTS resample_image_to_target function to resample images into 1 x 1 x 1 mm resolution with 256 * 256 * 256 fov. This keeps the images in their original space while standardizing FOV and voxel size.
@@ -77,7 +90,7 @@ Following registration, the post-operative image exists in the pre-operative spa
 
 We show RAMPS performance against a cohort of 87 manual masks, the results are seen here. 
 
-![RAMPSresults](FIG/RAMPS_results_v2.png)
+![RAMPSresults](figures/RAMPS_results_v2.png)
 
 ## Citation
 If you use RAMPS please reference us using:
