@@ -4,7 +4,7 @@ An automated pipeline that generates 3D masks of pre-operative tissue resected, 
 ## Overview
 - RAMPS works by finding the cluster of difference between the pre and post operative t1w images.
 - Though the masks produced by RAMPS are in line with 'gold standard interpretation', RAMPS masks are slightly larger
-- While the pipeline can run without information of lobe and hemisphere, we recommend providing this information where possible, as it consistently yields the most accurate results.
+- The hemisphere must be provided. We recommend also providing the specific lobe(s) where possible, as this consistently yields the most accurate results. If the lobe is unknown, passing `--lobes TFOP` will search all lobes within that hemisphere, though the mask is more likely to include noise.
 - We always recommend that mask outputs are manually inspected to ensure they meet standards
 
 ## Installation
