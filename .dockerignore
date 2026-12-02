@@ -1,0 +1,8 @@
+*
+!Dockerfile
+!requirements.txt
+!RAMP.py
+!fakesurfer_orig.nii.gz
+!third_party/
+**/__pycache__
+**/.DS_Store
